@@ -1,0 +1,25 @@
+# TTC for the webcam setup. There's no vehicle CAN bus, so nothing publishes the ego twist and
+# the ego is treated as standing still (TTC then comes from object motion only).
+ttc_calculator_node:
+  launch: true
+  ros__parameters:
+    input_clusters_topic: "/webcam/perception_pipeline/output_clusters"
+    input_twist_topic: "/stereo_perception/ego_twist"
+    input_path_topic: "/stereo_perception/ego_path"
+    output_ttc_topic: "/object_ttc"
+    output_min_ttc_topic: "/perception_pipeline/min_ttc"
+    output_marker_topic: "/ego_marker"
+    ego_width: 0.6
+    ego_length: 0.6
+    ego_height: 1.0
+    distance_threshold: 1.0
+    publish_ego_marker: true
+    use_path: false
+    ignore_receding_objects: true
+    output_csv_path: "/home/ubuntu/ttc_logs"
+
+foxglove_bridge_node:
+  launch: false
+  ros__parameters:
+    port: 8765
+    use_compression: true

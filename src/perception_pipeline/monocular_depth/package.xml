@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>monocular_depth</name>
+  <version>0.1.0</version>
+  <description>
+    Monocular metric depth estimation (Depth Anything V2 Metric) from a webcam or an image topic.
+    Publishes color image, 16UC1 depth in millimeters and CameraInfo with identical stamps, so the
+    stereo perception pipeline can run without a stereo camera.
+  </description>
+  <maintainer email="adrian.rieker@tum.de">adrian</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>foxglove_bridge</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <!-- torch, transformers and opencv-python-headless are installed via pip in the Docker image -->
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

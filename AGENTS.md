@@ -45,6 +45,9 @@ src/                                  ROS 2 workspace sources (colcon)
     object_detector/                  DBSCAN clustering (.cu CUDA kernels), WorldEntity, bounding boxes
     camerainfo_publisher/             Re-publishes / syncs image + camera_info (dataset helper)
     stereo_computation/               Stereo disparity node (largely unused)
+    monocular_depth/                  Python: webcam -> Depth Anything V2 Metric (PyTorch, GPU) ->
+                                      bgr8 + 16UC1 mm depth + camera_info. Own Docker image, NOT
+                                      built in the perception image (needs torch)
   criticallity_pipeline/
     ttc_calculator/                   TTC computation + CSV logging
   launch_packages/
@@ -97,6 +100,7 @@ the Docker images (they need an NVIDIA GPU + `nvidia-container-toolkit` for the 
 docker/perception_pipeline/scripts/build_docker.sh              # CUDA+OpenCV from source: slow (~1h first time)
 docker/criticallity_pipeline/scripts/build_docker.sh
 docker/criticallity_pipeline_autoware/scripts/build_docker.sh
+docker/monocular_depth/scripts/build_docker.sh                  # webcam depth, ~10 min (torch + weights)
 docker/stereo_perception_edgar_bridge/scripts/build_docker.sh   # needs tum/tod submodules
 ```
 
@@ -137,12 +141,15 @@ plus its `ros__parameters`. To change topics or tuning, edit the YAML. Don't edi
 docker compose -f docker/docker-compose-test.yml up
 # On EDGAR (uses .env: ROS_Domain_ID=7, dds=<config/dds/*.xml name>)
 docker compose -f docker/docker-compose-edgar.yml up
+# No stereo camera: webcam -> monocular_depth -> perception -> criticality (see docker/monocular_depth/README.md)
+VIDEO_DEVICE=/dev/video0 docker compose -f docker/docker-compose-webcam.yml up
 # Single container
 docker/perception_pipeline/scripts/run_docker.sh
 ros2 launch perception_pipeline_launch perception_pipeline_container.launch.py
 ```
 
-Sensor configs: `config/carnegie/` (Multisense on EDGAR, the main target) and `config/framos/`
+Sensor configs: `config/carnegie/` (Multisense on EDGAR, the main target), `config/webcam/`
+(monocular depth, topics under `/webcam/...`) and `config/framos/`
 (Framos depth camera). Input is usually a rosbag/MCAP of recorded drives (`Datasets/` and `*.mcap`
 are gitignored and not in the repo). Visualize with Foxglove (`foxglove_bridge`, port 8765,
 `foxglove_layout.json`) or RViz2 (`rviz_layout.rviz`).
@@ -152,7 +159,8 @@ Note: `run_docker.sh` mounts an EDGAR-specific absolute path
 
 ## Tests and quality
 
-- **There are no automated tests** (no gtest/launch_testing), and CI only builds Doxygen docs.
+- **There are almost no automated tests** (no gtest/launch_testing), and CI only builds Doxygen
+  docs. Exception: `monocular_depth/test/` (pytest; run inside the monocular_depth image).
   When you change algorithm code, add unit tests (ament_cmake_gtest) for the pure-logic libraries
   (`KalmanCore`, `ObjectDetector`, TTC math), which don't need ROS running.
 - There's no clang-format/clang-tidy config yet. Match the surrounding style: 4-space indent,
@@ -166,8 +174,6 @@ Note: `run_docker.sh` mounts an EDGAR-specific absolute path
 
 - **"criticallity" is misspelled on purpose.** It's part of package names, image names, paths and
   launch files. Don't "fix" it piecemeal: renaming breaks Docker, compose and launch references.
-- The README tells you to run `docker_build.sh` / `docker_run.sh`, but the real scripts are
-  `build_docker.sh` / `run_docker.sh`.
 - `stereo_perception_autoware_bridge/package.xml` depends on `stereo_perception_utils`, a package
   that doesn't exist in the repo.
 - `stereo_perception_msgs/ClusteredObjectArray` is the contract between the two pipelines and the

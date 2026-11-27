@@ -1,0 +1,55 @@
+monocular_depth_node:
+  launch: true
+  ros__parameters:
+    # --- Input -------------------------------------------------------------
+    source: "webcam"                 # "webcam" (V4L2 device) or "topic" (any sensor_msgs/Image)
+    video_device: "/dev/video0"      # index ("0") or device path
+    capture_width: 640
+    capture_height: 480
+    capture_fps: 30.0
+    capture_fourcc: "MJPG"           # MJPG gives full frame rate on most USB webcams
+    input_image_topic: "/image_raw"  # used when source == "topic"
+    input_camera_info_topic: ""      # optional, used when source == "topic"
+
+    # --- Output (consumed by the perception pipeline, see perception config "webcam") ---
+    color_image_topic: "/webcam/image_color"
+    depth_topic: "/webcam/depth"
+    camera_info_topic: "/webcam/camera_info"
+    depth_colormap_topic: "/webcam/depth_colormap"
+    publish_debug_colormap: true
+    pointcloud_topic: "/webcam/points"   # colored PointCloud2 (x, y, z, rgb), optical frame
+    pointcloud_xyz_topic: "/webcam/points_xyz"  # same points, x, y, z only
+    publish_pointcloud: true             # each cloud is only built while something subscribes
+    pointcloud_stride: 2                 # every n-th pixel per row/column (2 -> ~77k points)
+    frame_id: "webcam_optical_frame"
+    output_reliability: "reliable"   # "reliable" or "best_effort"
+    max_rate_hz: 0.0                 # 0 = as fast as the GPU allows
+
+    # --- Model -------------------------------------------------------------
+    # Indoor (Hypersim, ~0-20 m) or Outdoor (Virtual KITTI 2, ~0-80 m). Small/Base/Large exist.
+    model_id: "depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf"
+    device: "cuda"
+    fp16: true
+    input_size: 518                  # shorter side fed to the ViT (multiple of 14); lower = faster
+
+    # --- Depth post-processing --------------------------------------------
+    min_depth: 0.2                   # [m] pixels outside (min, max) are published as 0 (invalid)
+    max_depth: 10.0
+    depth_scale: 1.0                 # global correction factor if the metric scale is off
+
+    # --- Intrinsics (priority: camera_info_file > fx/fy/cx/cy > hfov_deg) ---
+    camera_info_file: ""             # ROS calibration YAML, e.g. /home/ubuntu/config/webcam.yaml
+    hfov_deg: 70.0                   # rough guess for laptop/USB webcams if not calibrated
+    fx: 0.0
+    fy: 0.0
+    cx: 0.0
+    cy: 0.0
+    rectify: true                    # undistort with the calibration before inference
+
+# Foxglove (ws://localhost:8765) for viewing the depth node on its own. Keep false when running
+# docker-compose-webcam.yml: the perception pipeline already starts a bridge on the same port.
+foxglove_bridge_node:
+  launch: false
+  ros__parameters:
+    port: 8765
+    use_compression: false
